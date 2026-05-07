@@ -52,25 +52,20 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// `-i` と `-o` フラグを解析し、入力パスと出力パスを返します。
 /// 不明なオプションや値の欠落があった場合はエラーを返します。
+///
+/// 引数を 2 要素ずつのチャンク（フラグ・値のペア）に分割し、
+/// `try_fold` で畳み込むことで可変状態を持たない関数型スタイルで実装しています。
 fn parse_args(args: &[String]) -> Result<(Option<String>, Option<String>), String> {
-    let mut input: Option<String> = None;
-    let mut output: Option<String> = None;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-i" => {
-                i += 1;
-                input = Some(args.get(i).ok_or("'-i' には値が必要です")?.clone());
-            }
-            "-o" => {
-                i += 1;
-                output = Some(args.get(i).ok_or("'-o' には値が必要です")?.clone());
-            }
-            other => return Err(format!("不明なオプション: {}", other)),
-        }
-        i += 1;
-    }
-    Ok((input, output))
+    args.chunks(2)
+        .try_fold((None, None), |(input, output), chunk| match chunk {
+            [flag, value] => match flag.as_str() {
+                "-i" => Ok((Some(value.clone()), output)),
+                "-o" => Ok((input, Some(value.clone()))),
+                _ => Err(format!("不明なオプション: {flag}")),
+            },
+            [flag] => Err(format!("'{flag}' には値が必要です")),
+            _ => unreachable!(),
+        })
 }
 
 /// `input_dir` 直下の `.md` ファイルをすべて変換し `output_dir` へ書き出します。
@@ -87,19 +82,19 @@ pub fn run_dir_mode(input_dir: &Path, output_dir: &Path) -> Result<(), String> {
     fs::create_dir_all(output_dir)
         .map_err(|e| format!("出力ディレクトリを作成できません: {}", e))?;
 
-    for entry in
-        fs::read_dir(input_dir).map_err(|e| format!("ディレクトリを読み込めません: {}", e))?
-    {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("md") {
-            let dst = output_dir.join(path.file_name().unwrap());
-            let content = fs::read_to_string(&path)
-                .map_err(|e| format!("読み込み失敗 {}: {}", path.display(), e))?;
-            fs::write(&dst, convert(&content))
-                .map_err(|e| format!("書き込み失敗 {}: {}", dst.display(), e))?;
-        }
-    }
+    fs::read_dir(input_dir)
+        .map_err(|e| format!("ディレクトリを読み込めません: {}", e))?
+        .try_for_each(|entry| {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("md") {
+                let dst = output_dir.join(path.file_name().unwrap());
+                let content = fs::read_to_string(&path)
+                    .map_err(|e| format!("読み込み失敗 {}: {}", path.display(), e))?;
+                fs::write(&dst, convert(&content))
+                    .map_err(|e| format!("書き込み失敗 {}: {}", dst.display(), e))?;
+            }
+            Ok::<(), String>(())
+        })?;
     println!("変換が完了しました。");
     Ok(())
 }
@@ -157,21 +152,21 @@ pub fn convert(text: &str) -> String {
 }
 
 /// 3 つ以上連続する改行文字を 2 つに圧縮します。
-/// 文字を 1 つずつ走査して連続する `\n` の数を数えるため、
+///
+/// `scan` で連続する `\n` の数を状態として保持しながら各文字を
+/// `Option<char>` にマップし、`flatten` で `None`（スキップ対象）を除去します。
 /// 正規表現を使わずに O(n) で処理できます。
 fn collapse_blank_lines(text: &str) -> String {
-    let mut result = String::with_capacity(text.len());
-    let mut newline_count = 0u32;
-    for ch in text.chars() {
-        if ch == '\n' {
-            newline_count += 1;
-            if newline_count <= 2 {
-                result.push(ch);
+    text.chars()
+        .scan(0u32, |count, ch| {
+            if ch == '\n' {
+                *count += 1;
+                Some((*count <= 2).then_some(ch))
+            } else {
+                *count = 0;
+                Some(Some(ch))
             }
-        } else {
-            newline_count = 0;
-            result.push(ch);
-        }
-    }
-    result
+        })
+        .flatten()
+        .collect()
 }

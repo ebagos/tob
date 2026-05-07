@@ -227,9 +227,16 @@ fn run_dir_with_file_output_returns_error() {
     .is_err());
 }
 
+/// 不明なフラグ単体（値なし）はエラーになる
 #[test]
-fn run_unknown_option_returns_error() {
+fn run_unknown_flag_without_value_returns_error() {
     assert!(run(&args(&["--unknown"])).is_err());
+}
+
+/// 不明なフラグに値が続いていてもエラーになる
+#[test]
+fn run_unknown_flag_with_value_returns_error() {
+    assert!(run(&args(&["--unknown", "val"])).is_err());
 }
 
 #[test]

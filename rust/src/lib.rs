@@ -151,7 +151,7 @@ pub fn convert(text: &str) -> String {
     let text = collapse_blank_lines(&text);
     // 行末の空白・タブを削除（'\n' で split することで末尾改行を保持）
     text.split('\n')
-        .map(|l| l.trim_end_matches(|c: char| c == ' ' || c == '\t'))
+        .map(|l| l.trim_end_matches([' ', '\t']))
         .collect::<Vec<_>>()
         .join("\n")
 }

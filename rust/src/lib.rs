@@ -37,8 +37,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     }
 
     let input_path = Path::new(input.as_deref().unwrap());
-    let meta = fs::metadata(input_path)
-        .map_err(|e| format!("入力パスにアクセスできません: {}", e))?;
+    let meta =
+        fs::metadata(input_path).map_err(|e| format!("入力パスにアクセスできません: {}", e))?;
 
     if meta.is_dir() {
         let output_str = output
@@ -87,8 +87,8 @@ pub fn run_dir_mode(input_dir: &Path, output_dir: &Path) -> Result<(), String> {
     fs::create_dir_all(output_dir)
         .map_err(|e| format!("出力ディレクトリを作成できません: {}", e))?;
 
-    for entry in fs::read_dir(input_dir)
-        .map_err(|e| format!("ディレクトリを読み込めません: {}", e))?
+    for entry in
+        fs::read_dir(input_dir).map_err(|e| format!("ディレクトリを読み込めません: {}", e))?
     {
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
@@ -113,8 +113,8 @@ pub fn run_dir_mode(input_dir: &Path, output_dir: &Path) -> Result<(), String> {
 /// # Errors
 /// ファイルの読み取り・書き込みに失敗した場合に `Err(String)` を返します。
 pub fn run_file_mode(input_file: &Path, output: Option<&Path>) -> Result<(), String> {
-    let content = fs::read_to_string(input_file)
-        .map_err(|e| format!("ファイルを読み込めません: {}", e))?;
+    let content =
+        fs::read_to_string(input_file).map_err(|e| format!("ファイルを読み込めません: {}", e))?;
     let converted = convert(&content);
 
     match output {

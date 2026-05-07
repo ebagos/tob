@@ -181,7 +181,13 @@ fn run_file_to_file() {
     let dir = tmp();
     let f = write_file(dir.path(), "input.md", "hello\r\nworld");
     let out = dir.path().join("out.md");
-    assert!(run(&args(&["-i", f.to_str().unwrap(), "-o", out.to_str().unwrap()])).is_ok());
+    assert!(run(&args(&[
+        "-i",
+        f.to_str().unwrap(),
+        "-o",
+        out.to_str().unwrap()
+    ]))
+    .is_ok());
     let content = fs::read_to_string(&out).unwrap();
     assert!(content.contains("hello"));
 }
@@ -193,9 +199,12 @@ fn run_dir_to_dir() {
     let out_base = tmp();
     let new_out = out_base.path().join("out");
     assert!(run(&args(&[
-        "-i", in_dir.path().to_str().unwrap(),
-        "-o", new_out.to_str().unwrap(),
-    ])).is_ok());
+        "-i",
+        in_dir.path().to_str().unwrap(),
+        "-o",
+        new_out.to_str().unwrap(),
+    ]))
+    .is_ok());
 }
 
 #[test]
@@ -210,9 +219,12 @@ fn run_dir_with_file_output_returns_error() {
     let out_dir = tmp();
     let out_file = write_file(out_dir.path(), "out.md", "");
     assert!(run(&args(&[
-        "-i", in_dir.path().to_str().unwrap(),
-        "-o", out_file.to_str().unwrap(),
-    ])).is_err());
+        "-i",
+        in_dir.path().to_str().unwrap(),
+        "-o",
+        out_file.to_str().unwrap(),
+    ]))
+    .is_err());
 }
 
 #[test]

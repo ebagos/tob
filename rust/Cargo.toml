@@ -1,0 +1,15 @@
+[package]
+name = "tob"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "tob"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tob"
+path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3"
